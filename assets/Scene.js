@@ -4389,7 +4389,7 @@ varying vec2 vUv; varying float vY; varying vec3 vW;
 void main(){
   if (vY < -.002) discard;
   vec3 a = texture2D(tAlbedo, vUv).rgb; vec3 l = texture2D(tLight, vUv).rgb; l = l*l*uMax;
-  gl_FragColor = vec4(a*l*uGain, 1.);
+  gl_FragColor = vec4(a*l*uGain*vec3(1.30,.80,.56), 1.);
 }`,iT=`
 varying vec3 vD;
 void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,aT=`
@@ -4402,7 +4402,8 @@ void main(){
   vec3 c = texture2D(tSky, clamp(uv, .001, .999)).rgb; c = c*c*uMax;
   float edge = smoothstep(75., 60., abs(az)); 
   c = mix(vec3(.05,.06,.1), c, edge);
-  c *= vec3(1.06,.98,.84);
+  c *= mix(vec3(.80,.40,.20), vec3(.34,.20,.36), smoothstep(2., 21., el));
+  c = max(vec3(0.), mix(vec3(dot(c, vec3(.3,.59,.11))), c, 1.28));
   gl_FragColor = vec4(c, 1.);
 }`,oT=`
 varying vec2 vUv; varying vec3 vW;
@@ -4475,7 +4476,7 @@ void main(){
   vec3 c = texture2D(tMain, vUv).rgb; 
   c += texture2D(tB1,vUv).rgb*.16 + texture2D(tB2,vUv).rgb*.20;
   vec2 px = 1.5/uRes; float s = (texture2D(tShaft,vUv+px).r+texture2D(tShaft,vUv-px).r+texture2D(tShaft,vUv+vec2(px.x,-px.y)).r+texture2D(tShaft,vUv+vec2(-px.x,px.y)).r)*.25;
-  c += s*vec3(1.,.63,.34)*uShafts;
+  c += s*vec3(.86,.42,.26)*uShafts;
   if (uFlare > .001){
     vec2 p = (vUv-uSunUv)*asp; float d = length(p), a = atan(p.y,p.x);
     float rays = pow(abs(cos(a*3.+.35)),42.)*.9 + pow(abs(cos(a*7.-.6)),70.)*.45 + pow(abs(cos(a*2.-1.1)),90.)*.5;
@@ -4491,17 +4492,17 @@ void main(){
     f += vec3(.40,.75,.90)*smoothstep(.11,.07,length(g4))*.020 + vec3(.9,.5,.7)*ring(g4,.108,.014)*.022;
     c += f*uFlare*uFlareScale;
   }
-  c = aces(c*uExpo*.94);
+  c = aces(c*uExpo*.98);
   c = pow(c, vec3(1./2.2));
-  // grade: blue in the toe, gold in the shoulder
+  // grade: plum in the toe, gold in the shoulder
   float l = dot(c, vec3(.2126,.7152,.0722));
-  c += (1.-smoothstep(0.,.42,l))*vec3(-.006,.006,.022); c *= mix(vec3(1.), vec3(1.03,1.,.94), smoothstep(.45,1.,l));
-  c = mix(vec3(l), c, 1.22);
+  c += (1.-smoothstep(0.,.42,l))*vec3(.026,-.004,.014); c *= mix(vec3(1.), vec3(1.06,1.,.88), smoothstep(.40,1.,l));
+  c = mix(vec3(l), c, 1.24); c = clamp(c, 0., 1.); c = mix(c, c*c*(3.-2.*c), .28);
   // keep the headline side calm
-  float left = (1.-smoothstep(.02,.56,vUv.x))*(1.-uPortrait); 
+  float left = (1.-smoothstep(.20,.52,vUv.x))*(1.-uPortrait); 
   float low = (1.-smoothstep(.30,.565,vUv.y))*uPortrait, base = (1.-smoothstep(.0,.26,vUv.y))*(1.-uPortrait), top = smoothstep(.84,1.,vUv.y);
-  vec3 ink = vec3(.022,.046,.082);
-  c = mix(c, ink, left*.58); c = mix(c, ink, low*.90); c = mix(c, ink, base*.52); c = mix(c, ink, top*.45);
+  vec3 ink = vec3(.098,.058,.092);
+  c = mix(c, ink, left*.86); c = mix(c, ink, low*.90); c = mix(c, ink, base*.52); c = mix(c, ink, top*.45);
   vec2 v = vUv-.5; c *= 1.-dot(v,v)*.42;
   c += (h(vUv*uRes+fract(uTime)*61.)-.5)*.022;
   gl_FragColor = vec4(c*uFade, 1.);
